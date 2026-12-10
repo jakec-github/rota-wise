@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { AllocationAttempt } from "../hooks/useDraftRotaAllocation";
 import { usePins } from "../hooks/usePins";
 import { useRoles } from "../hooks/useRoles";
+import { useCustomEntries } from "../hooks/useCustomEntries";
 import { useVolunteers } from "../hooks/useVolunteers";
 import type {
   Assignee,
@@ -291,6 +292,7 @@ export default function DraftRotaPanel({
 
   const { roles, colourOf, idOf } = useRoles();
   const { volunteers, error: volunteersError } = useVolunteers();
+  const { customEntries, reload: reloadCustomEntries } = useCustomEntries();
   const { pins, error: pinsError, addPin, removePin } = usePins();
 
   const pinsByShiftID = useMemo(() => {
@@ -362,6 +364,7 @@ export default function DraftRotaPanel({
     try {
       await apply();
       setChangeError(null);
+      reloadCustomEntries();
     } catch (err) {
       setChangeError({
         shiftId,
@@ -549,6 +552,7 @@ export default function DraftRotaPanel({
           dateLabel={formatShiftLong(dialog.shift)}
           volunteers={pinnableTo(dialog.shift.id)}
           volunteersError={volunteersError}
+          customEntries={customEntries}
           roles={roles?.map((role) => role.name) ?? null}
           // This shift's own Shape, with the pins already made against it
           // counted, whichever way each came to be made.

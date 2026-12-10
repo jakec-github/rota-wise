@@ -1,9 +1,48 @@
-/* The roster search box and the list under it. The list sits in the flow
-   rather than floating over what follows, so neither a dialog's scrolling nor
-   a card's clipping can cut it off. */
+/* The volunteer picker: a switch between the roster and somebody not on it,
+   the field, and the list that floats under it (PickerPopover). */
 
 .volunteer-picker {
   min-width: 0;
+}
+
+/* Volunteer | Someone else. A radio group to assistive tech. */
+.volunteer-picker-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-bottom: 0.5rem;
+  padding: 2px;
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.volunteer-picker-switch button {
+  padding: 0.3125rem 0.5rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.volunteer-picker-switch button[aria-checked="true"] {
+  font-weight: 600;
+  color: var(--text-h);
+  background: var(--bg);
+  box-shadow: 0 1px 2px rgba(15, 26, 22, 0.12);
+}
+
+.volunteer-picker-switch button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.volunteer-picker-switch button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .volunteer-picker-field {
@@ -21,6 +60,7 @@
   stroke: var(--text);
   stroke-width: 1.8;
   stroke-linecap: round;
+  stroke-linejoin: round;
   pointer-events: none;
 }
 
@@ -45,14 +85,18 @@
   outline-offset: 1px;
 }
 
+/* Fixed to the viewport by PickerPopover, which sets where. */
 .volunteer-picker-popup {
-  margin-top: 0.25rem;
+  z-index: 20;
+  box-sizing: border-box;
   padding: 0.25rem 0;
-  max-height: 15rem;
   overflow-y: auto;
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
+  box-shadow:
+    0 4px 16px rgba(15, 26, 22, 0.14),
+    0 1px 3px rgba(15, 26, 22, 0.08);
 }
 
 .volunteer-picker-list {
@@ -83,21 +127,90 @@
   color: var(--text);
 }
 
-/* Somebody not on the roster: set apart from the names above it. */
-.volunteer-picker-custom {
-  font-weight: 500;
-  color: var(--accent);
-}
-
-.volunteer-picker-option + .volunteer-picker-custom {
-  margin-top: 0.25rem;
-  border-top: 1px solid var(--border);
-  padding-top: 0.5rem;
-}
-
 .volunteer-picker-hint {
   margin: 0;
   padding: 0.375rem 0.75rem;
   font-size: 0.8125rem;
   color: var(--text);
+}
+
+/* Searched the roster for somebody not on it: sent across to Someone else. */
+.volunteer-picker-crossover {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 1rem);
+  margin: 0.125rem 0.5rem 0.25rem;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--accent);
+  background: none;
+  border: 1px dashed var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Someone else's list: what will be saved, then the entries used recently. */
+.volunteer-picker-body {
+  padding: 0.25rem 0.75rem 0.5rem;
+}
+
+.volunteer-picker-body .volunteer-picker-hint,
+.volunteer-picker-body .volunteer-picker-status {
+  margin: 0.125rem 0 0;
+  padding: 0;
+}
+
+.volunteer-picker-heading {
+  margin: 0.625rem 0 0.375rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.volunteer-picker-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.volunteer-picker-suggestion.active:not(.selected) {
+  background: color-mix(in srgb, var(--chip) 14%, transparent);
+}
+
+.volunteer-picker-suggestion .volunteer-picker-match {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* What Someone else will save. */
+.volunteer-picker-status {
+  margin: 0.375rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text);
+}
+
+.volunteer-picker-status--new {
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.volunteer-picker-status--warn {
+  color: var(--warning);
+}
+
+.volunteer-picker-link {
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }

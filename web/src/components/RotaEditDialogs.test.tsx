@@ -59,6 +59,13 @@ function pickOption(name: string | RegExp) {
   fireEvent.click(screen.getByRole("option", { name }));
 }
 
+// Switches to Someone else and types a name there: what is typed is the
+// answer, with nothing to pick.
+function typeSomeoneElse(text: string) {
+  fireEvent.click(screen.getByRole("radio", { name: "Someone else" }));
+  typeWho(text);
+}
+
 function pickWho(fullName: string) {
   typeWho(fullName);
   pickOption(new RegExp(`^${fullName}`));
@@ -379,6 +386,7 @@ function assigneeProps() {
     dateLabel: "Sun 23 Aug",
     volunteers: [grace, ada],
     volunteersError: null,
+    customEntries: null,
     roles: ROLES,
     busy: false,
     onCancel: () => {},
@@ -414,9 +422,7 @@ describe("AssigneeDialog", () => {
 
     expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "grace" },
-    });
+    pickWho("Grace Hopper");
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
     expect(onConfirm).toHaveBeenCalledWith(
@@ -435,9 +441,7 @@ describe("AssigneeDialog", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "ada" },
-    });
+    pickWho("Ada Lovelace");
 
     expect(roleValue()).toBe(HOT_FOOD);
   });
@@ -455,9 +459,7 @@ describe("AssigneeDialog", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "grace" },
-    });
+    pickWho("Grace Hopper");
     const roleField = screen.getByLabelText("Role");
     expect(optionsOf(roleField)).toEqual([DUTY_LEAD, HOT_FOOD, GREETER]);
 
@@ -484,9 +486,7 @@ describe("AssigneeDialog", () => {
 
     expect(screen.getByText(/as duty lead/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "grace" },
-    });
+    pickWho("Grace Hopper");
     expect(roleValue()).toBe(DUTY_LEAD);
 
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
@@ -508,9 +508,7 @@ describe("AssigneeDialog", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "grace" },
-    });
+    pickWho("Grace Hopper");
     chooseRole(GREETER);
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
 
@@ -534,9 +532,7 @@ describe("AssigneeDialog", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "ada" },
-    });
+    pickWho("Ada Lovelace");
     fireEvent.click(screen.getByRole("button", { name: "Replace" }));
 
     expect(onConfirm).toHaveBeenCalledWith(
@@ -560,12 +556,7 @@ describe("AssigneeDialog", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "custom" },
-    });
-    fireEvent.change(screen.getByLabelText("Name"), {
-      target: { value: "Redbridge youth group" },
-    });
+    typeSomeoneElse("Redbridge youth group");
 
     const roleField = screen.getByLabelText("Role");
     expect(optionsOf(roleField)).toEqual([DUTY_LEAD, HOT_FOOD, GREETER]);
@@ -592,12 +583,7 @@ describe("AssigneeDialog", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "custom" },
-    });
-    fireEvent.change(screen.getByLabelText("Name"), {
-      target: { value: "Redbridge youth group" },
-    });
+    typeSomeoneElse("Redbridge youth group");
 
     expect(roleValue()).toBe(DUTY_LEAD);
 
@@ -621,12 +607,7 @@ describe("AssigneeDialog", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "custom" },
-    });
-    fireEvent.change(screen.getByLabelText("Name"), {
-      target: { value: "Redbridge youth group" },
-    });
+    typeSomeoneElse("Redbridge youth group");
 
     expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
   });
@@ -643,9 +624,7 @@ describe("AssigneeDialog", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Who"), {
-      target: { value: "grace" },
-    });
+    pickWho("Grace Hopper");
 
     expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
   });
@@ -675,6 +654,7 @@ function pinProps(takenRoleIds: string[] = []) {
     dateLabel: "Sun 23 Aug",
     volunteers: [grace, ada],
     volunteersError: null,
+    customEntries: null,
     roles: [...ROLES, LITTER],
     seats: seatCounts(SHAPE, takenRoleIds),
     pinnedNames: [],
@@ -800,8 +780,7 @@ describe("PinDialog", () => {
   test("someone off the roster may be pinned into any role", () => {
     render(<PinDialog {...pinProps(["r-hot"])} onConfirm={() => {}} />);
 
-    typeWho("Redbridge youth group");
-    pickOption("Use “Redbridge youth group” — not on the roster");
+    typeSomeoneElse("Redbridge youth group");
 
     expect(optionsOf(screen.getByLabelText("Role"))).toEqual([
       DUTY_LEAD,
@@ -857,8 +836,7 @@ describe("PinDialog", () => {
       />,
     );
 
-    typeWho("Redbridge youth group");
-    pickOption("Use “Redbridge youth group” — not on the roster");
+    typeSomeoneElse("Redbridge youth group");
 
     expect(screen.getByText(/already pinned/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Pin" })).toBeEnabled();

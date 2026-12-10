@@ -15,6 +15,7 @@ import { useOverrideRule } from "../hooks/useOverrideRule";
 import { useOverrides } from "../hooks/useOverrides";
 import { useRoles } from "../hooks/useRoles";
 import { useRotaDefaults } from "../hooks/useRotaDefaults";
+import { useCustomEntries } from "../hooks/useCustomEntries";
 import { useVolunteers } from "../hooks/useVolunteers";
 import type { EditorMode } from "./ModeSwitch";
 import NaturalField from "./NaturalField";
@@ -127,11 +128,13 @@ function PinAdder({
   roles,
   volunteers,
   volunteersError,
+  customEntries,
   onAdd,
 }: {
   roles: ConfiguredRole[];
   volunteers: Volunteer[] | null;
   volunteersError: string | null;
+  customEntries: string[] | null;
   onAdd: (pin: Omit<PinDraft, "key">) => void;
 }) {
   const [person, setPerson] = useState<PersonRef | null>(null);
@@ -168,6 +171,7 @@ function PinAdder({
         label="Who to pin"
         volunteers={volunteers}
         volunteersError={volunteersError}
+        customEntries={customEntries}
         value={person}
         onChange={setPerson}
       />
@@ -221,7 +225,13 @@ function ChangePopover({
   useEffect(() => {
     box.current?.querySelector<HTMLElement>("input, select, button")?.focus();
     const away = (e: Event) => {
-      if (!box.current?.parentElement?.contains(e.target as Node)) {
+      // A list floated out of the popover by a picker inside it (PickerPopover)
+      // is still inside, though it is portalled elsewhere.
+      const target = e.target as Element;
+      if (
+        !box.current?.parentElement?.contains(target) &&
+        !target.closest?.("[data-floating]")
+      ) {
         close.current();
       }
     };
@@ -323,6 +333,7 @@ export function OverrideCard({
   defaultShape,
   volunteers,
   volunteersError,
+  customEntries,
   fresh,
   busy,
   held,
@@ -340,6 +351,7 @@ export function OverrideCard({
   defaultShape: ShapeSeat[];
   volunteers: Volunteer[] | null;
   volunteersError: string | null;
+  customEntries: string[] | null;
   // Just added: the card takes focus and comes into view.
   fresh: boolean;
   // Something else is being written: the handle waits for it.
@@ -744,6 +756,7 @@ export function OverrideCard({
                 roles={roles}
                 volunteers={volunteers}
                 volunteersError={volunteersError}
+                customEntries={customEntries}
                 onAdd={(pin) => change({ pins: withPin(draft.pins, pin) })}
               />
             </ChangePopover>
@@ -823,6 +836,7 @@ export default function OverridesCard({
   const { roles } = useRoles();
   const { defaults } = useRotaDefaults();
   const { volunteers, error: volunteersError } = useVolunteers();
+  const { customEntries, reload: reloadCustomEntries } = useCustomEntries();
   // Until the Rota Defaults load there is no knowing; raw is the safe guess,
   // and the cards move to natural once they say so.
   const natural = defaults?.overrideNaturalEditor ?? {
@@ -871,6 +885,7 @@ export default function OverridesCard({
 
   async function save(id: string, draft: OverrideDraft) {
     await update(id, draft);
+    reloadCustomEntries();
     onSaved?.();
   }
 
@@ -924,6 +939,7 @@ export default function OverridesCard({
                   defaultShape={defaults?.defaultShape ?? []}
                   volunteers={volunteers}
                   volunteersError={volunteersError}
+                  customEntries={customEntries}
                   fresh={override.id === freshId}
                   busy={busy}
                   held={drag.held === override.id}

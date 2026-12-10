@@ -103,6 +103,7 @@ function renderCard(
       defaultShape={[{ roleId: "r-greet", role: "Greeter", count: 2 }]}
       volunteers={VOLUNTEERS}
       volunteersError={null}
+      customEntries={null}
       fresh={false}
       busy={false}
       held={false}
@@ -126,18 +127,18 @@ function begin(name: string) {
 }
 
 // Pins somebody by searching the roster for them, or, given custom, by typing
-// a name it does not have.
+// their name under Someone else.
 function pin(who: string, { role, custom = false }: PinAs = {}) {
   // The adder stays open after a Pin, for pinning somebody else.
   if (!screen.queryByLabelText("Who to pin")) begin("Pin somebody");
+  fireEvent.click(
+    screen.getByRole("radio", { name: custom ? "Someone else" : "Volunteer" }),
+  );
   const field = screen.getByLabelText("Who to pin");
   fireEvent.focus(field);
   fireEvent.change(field, { target: { value: who } });
-  fireEvent.click(
-    screen.getByRole("option", {
-      name: custom ? `Use “${who}” — not on the roster` : who,
-    }),
-  );
+  // Someone else takes what is typed; the roster is picked from.
+  if (!custom) fireEvent.click(screen.getByRole("option", { name: who }));
   if (role) {
     fireEvent.click(
       within(screen.getByLabelText("Role")).getByRole("radio", { name: role }),

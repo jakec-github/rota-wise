@@ -14,6 +14,7 @@ import type {
 import { usePins } from "../hooks/usePins";
 import { useOrganisation } from "../hooks/useOrganisation";
 import { useRoles } from "../hooks/useRoles";
+import { useCustomEntries } from "../hooks/useCustomEntries";
 import { useVolunteers } from "../hooks/useVolunteers";
 import Button from "../ui/Button";
 import IconButton from "../ui/IconButton";
@@ -283,6 +284,11 @@ export default function RotaViewer({
   const { volunteers, error: volunteersError } = useVolunteers({
     enabled: editing,
   });
+  // The custom entries used recently, which the add/replace dialog suggests;
+  // gated as the roster is.
+  const { customEntries, reload: reloadCustomEntries } = useCustomEntries({
+    enabled: editing,
+  });
 
   // Pins only say anything about shifts the rota has not been run for, and only
   // the signed in see those, so only they fetch them. Not gated on editing: who is
@@ -470,6 +476,7 @@ export default function RotaViewer({
     try {
       await apply();
       setChangeError(null);
+      reloadCustomEntries();
     } catch (err) {
       setChangeError({
         shiftId,
@@ -1006,6 +1013,7 @@ export default function RotaViewer({
             change={dialog.change}
             volunteers={addableTo(dialog.shift.id)}
             volunteersError={volunteersError}
+            customEntries={customEntries}
             roles={roleNames}
             colourOf={roleColour}
             busy={saving}
@@ -1036,6 +1044,7 @@ export default function RotaViewer({
             dateLabel={formatShiftLong(dialog.shift)}
             volunteers={pinnableTo(dialog.shift.id)}
             volunteersError={volunteersError}
+            customEntries={customEntries}
             roles={roleNames}
             // This shift's own Shape, with the pins already made against it
             // counted, whichever way each came to be made.

@@ -53,6 +53,7 @@ const fetchRoles = mock<() => Promise<ConfiguredRole[]>>();
 const fetchVolunteers = mock<() => Promise<Roster>>();
 const fetchDraftRotaAllocation = mock(async () => null);
 const fetchPins = mock<() => Promise<Pin[]>>();
+const fetchCustomEntries = mock<() => Promise<string[]>>(async () => []);
 
 mock.module("../api", () => ({
   ...realApi,
@@ -64,6 +65,7 @@ mock.module("../api", () => ({
   createRole: mock(async () => {}),
   updateRole: mock(async () => {}),
   fetchVolunteers,
+  fetchCustomEntries,
   syncVolunteers: mock(async () => {}),
   fetchDraftRotaAllocation,
   solveDraftRotaAllocation: mock(async () => {}),
@@ -520,9 +522,10 @@ describe("RotaViewer role pickers", () => {
     fireEvent.click(
       within(rowFor("4 Jan")).getByRole("button", { name: /^Add someone to/ }),
     );
-    fireEvent.change(await screen.findByLabelText("Who"), {
-      target: { value: "carol" },
-    });
+    const who = await screen.findByLabelText("Who");
+    fireEvent.focus(who);
+    fireEvent.change(who, { target: { value: "Carol" } });
+    fireEvent.click(screen.getByRole("option", { name: /^Carol/ }));
 
     expect(roleChips()).toEqual([DUTY_LEAD, HOT_FOOD, GREETER]);
     // Carol only greets on the roster, so the default follows her — but Duty
@@ -617,6 +620,44 @@ describe("RotaViewer access levels", () => {
     ).toBeInTheDocument();
     expect(
       within(row).getByRole("button", { name: /^Change when .* runs$/ }),
+    ).toBeInTheDocument();
+  });
+
+  // A name used once is one worth offering at once, not after a reload of the
+  // page (issue #353).
+  test("a name just pinned is suggested the next time someone is pinned", async () => {
+    fetchCustomEntries.mockClear();
+    fetchCustomEntries.mockResolvedValue([]);
+    await renderEditing("organiser", withUnallocated());
+
+    const pinSomeoneElse = async (name: string) => {
+      fireEvent.click(
+        within(rowFor("25 Jan")).getByRole("button", {
+          name: /^Pin someone to/,
+        }),
+      );
+      fireEvent.click(
+        await screen.findByRole("radio", { name: "Someone else" }),
+      );
+      const who = screen.getByLabelText("Who");
+      fireEvent.focus(who);
+      fireEvent.change(who, { target: { value: name } });
+    };
+
+    await pinSomeoneElse("Ilford Food Bank");
+    // The server has it from here on.
+    fetchCustomEntries.mockResolvedValue(["Ilford Food Bank"]);
+    // The save settles outside a press, so it is flushed as renderEditing
+    // flushes the first load; waiting on it instead runs out the clock.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pin" }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await pinSomeoneElse("");
+    expect(
+      await screen.findByRole("option", { name: "Ilford Food Bank" }),
     ).toBeInTheDocument();
   });
 

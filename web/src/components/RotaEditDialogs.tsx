@@ -8,7 +8,6 @@ import type {
   RoleColour,
   Volunteer,
 } from "../types";
-import { CUSTOM_CHOICE } from "../types";
 import RoleSelector from "./RoleSelector";
 import VolunteerPicker from "./VolunteerPicker";
 import type { SeatCount } from "./shape";
@@ -266,6 +265,7 @@ export function AssigneeDialog({
   change,
   volunteers,
   volunteersError,
+  customEntries,
   roles,
   colourOf,
   busy,
@@ -278,6 +278,9 @@ export function AssigneeDialog({
   // can join this shift.
   volunteers: Volunteer[] | null;
   volunteersError: string | null;
+  // The custom entries used recently, suggested under Someone else; null
+  // while they load or when they failed.
+  customEntries: string[] | null;
   // Every Role the Organisation offers, highest priority first, or null while they
   // are still loading. Anybody coming in must name one, so until this arrives
   // there is nothing to send and the dialog says so.
@@ -288,23 +291,13 @@ export function AssigneeDialog({
   onCancel: () => void;
   onConfirm: (person: PersonRef, reason: string, role: Role) => void;
 }) {
-  const [choice, setChoice] = useState("");
-  const [customName, setCustomName] = useState("");
+  const whoId = useId();
+  const [person, setPerson] = useState<PersonRef | null>(null);
   // Empty until somebody picks one; what is actually offered is derived below,
   // so that changing who is coming in re-defaults the Role while an explicit
   // choice survives it.
   const [role, setRole] = useState<Role>("");
   const [reason, setReason] = useState("");
-
-  const isCustom = choice === CUSTOM_CHOICE;
-  const trimmedName = customName.trim();
-  const person: PersonRef | null = isCustom
-    ? trimmedName
-      ? { custom: trimmedName }
-      : null
-    : choice
-      ? { volunteerId: choice }
-      : null;
 
   // A replacement carries the outgoing person's Role over, which is what makes
   // it a replacement; an add has none to carry. Either way it is listed even if
@@ -315,7 +308,10 @@ export function AssigneeDialog({
   // held none leaves nothing to carry rather than a "No role" option.
   const options = withCarriedRole(roles ?? [], carried, true);
 
-  const chosen = volunteers?.find((v) => v.id === choice) ?? null;
+  const chosen =
+    person && "volunteerId" in person
+      ? (volunteers?.find((v) => v.id === person.volunteerId) ?? null)
+      : null;
   // The carried Role wins where there is one; otherwise whatever this volunteer
   // mostly does, which for somebody off the roster is the first Role on offer —
   // there is nothing recorded about them to do better with. An explicit pick
@@ -352,27 +348,17 @@ export function AssigneeDialog({
           </p>
         )}
 
-        <label className="rota-edit-field">
-          Who
-          <select
-            value={choice}
-            onChange={(e) => setChoice(e.target.value)}
-            disabled={volunteers === null && volunteersError === null}
-          >
-            <option value="">
-              {volunteers === null && volunteersError === null
-                ? "Loading the roster…"
-                : "Choose someone…"}
-            </option>
-            {volunteers?.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.fullName}
-                {v.active ? "" : " (not active)"}
-              </option>
-            ))}
-            <option value={CUSTOM_CHOICE}>Someone not on the roster…</option>
-          </select>
-        </label>
+        <div className="rota-edit-field">
+          <label htmlFor={whoId}>Who</label>
+          <VolunteerPicker
+            id={whoId}
+            volunteers={volunteers}
+            volunteersError={volunteersError}
+            customEntries={customEntries}
+            value={person}
+            onChange={setPerson}
+          />
+        </div>
 
         {/* The roster failing is not a dead end: a custom entry needs nothing
             from it, so the picker degrades to that rather than to nothing. */}
@@ -383,25 +369,13 @@ export function AssigneeDialog({
           </p>
         )}
 
-        {isCustom && (
-          <label className="rota-edit-field">
-            Name
-            <input
-              type="text"
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
-              placeholder="e.g. Redbridge youth group"
-            />
-          </label>
-        )}
-
         {/* Offered on a replacement as well as an add, because handing a Seat
             to somebody who will do a different job on it is an ordinary thing
             to record — and because the person leaving may have no Role at all,
             which the API will not accept for the one arriving. Offered for
             somebody off the roster too: their Seat is a Seat in a Role like
             everybody else's (issue #214). */}
-        {choice !== "" && options.length > 0 && (
+        {person !== null && options.length > 0 && (
           <div className="rota-edit-field">
             <RoleSelector
               label="Role"
@@ -417,7 +391,7 @@ export function AssigneeDialog({
         {/* Only reachable before the Roles have arrived, or on a deployment
             where nobody has made any. Either way there is nothing to send: the
             API refuses anybody coming in without a Role. */}
-        {choice !== "" && options.length === 0 && (
+        {person !== null && options.length === 0 && (
           <p className="rota-edit-note">
             {roles === null
               ? "Still loading the roles…"
@@ -458,6 +432,7 @@ export function PinDialog({
   dateLabel,
   volunteers,
   volunteersError,
+  customEntries,
   roles,
   seats,
   pinnedNames,
@@ -473,6 +448,9 @@ export function PinDialog({
   // 0010). They are marked, as in the Alteration dialog.
   volunteers: Volunteer[] | null;
   volunteersError: string | null;
+  // The custom entries used recently, suggested under Someone else; null
+  // while they load or when they failed.
+  customEntries: string[] | null;
   // Every Role the Organisation has, highest priority first: what may be pinned.
   // null while they load, when the Shape's own Roles stand in.
   roles: Role[] | null;
@@ -556,6 +534,7 @@ export function PinDialog({
             id={whoId}
             volunteers={volunteers}
             volunteersError={volunteersError}
+            customEntries={customEntries}
             value={person}
             onChange={setPerson}
           />
