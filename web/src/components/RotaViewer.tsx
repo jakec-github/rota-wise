@@ -286,7 +286,9 @@ export default function RotaViewer({
   });
   // The custom entries used recently, which the add/replace dialog suggests;
   // gated as the roster is.
-  const customEntries = useCustomEntries({ enabled: editing });
+  const { customEntries, reload: reloadCustomEntries } = useCustomEntries({
+    enabled: editing,
+  });
 
   // Pins only say anything about shifts the rota has not been run for, and only
   // the signed in see those, so only they fetch them. Not gated on editing: who is
@@ -474,6 +476,7 @@ export default function RotaViewer({
     try {
       await apply();
       setChangeError(null);
+      reloadCustomEntries();
     } catch (err) {
       setChangeError({
         shiftId,

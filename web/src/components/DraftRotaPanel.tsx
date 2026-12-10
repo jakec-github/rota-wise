@@ -292,7 +292,7 @@ export default function DraftRotaPanel({
 
   const { roles, colourOf, idOf } = useRoles();
   const { volunteers, error: volunteersError } = useVolunteers();
-  const customEntries = useCustomEntries();
+  const { customEntries, reload: reloadCustomEntries } = useCustomEntries();
   const { pins, error: pinsError, addPin, removePin } = usePins();
 
   const pinsByShiftID = useMemo(() => {
@@ -364,6 +364,7 @@ export default function DraftRotaPanel({
     try {
       await apply();
       setChangeError(null);
+      reloadCustomEntries();
     } catch (err) {
       setChangeError({
         shiftId,

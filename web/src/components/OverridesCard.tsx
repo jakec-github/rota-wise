@@ -836,7 +836,7 @@ export default function OverridesCard({
   const { roles } = useRoles();
   const { defaults } = useRotaDefaults();
   const { volunteers, error: volunteersError } = useVolunteers();
-  const customEntries = useCustomEntries();
+  const { customEntries, reload: reloadCustomEntries } = useCustomEntries();
   // Until the Rota Defaults load there is no knowing; raw is the safe guess,
   // and the cards move to natural once they say so.
   const natural = defaults?.overrideNaturalEditor ?? {
@@ -885,6 +885,7 @@ export default function OverridesCard({
 
   async function save(id: string, draft: OverrideDraft) {
     await update(id, draft);
+    reloadCustomEntries();
     onSaved?.();
   }
 

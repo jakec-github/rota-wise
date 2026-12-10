@@ -1,5 +1,12 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type {
   ConfiguredRole,
   Pin,
@@ -53,6 +60,7 @@ const fetchRoles = mock<() => Promise<ConfiguredRole[]>>();
 const fetchVolunteers = mock<() => Promise<Roster>>();
 const fetchDraftRotaAllocation = mock(async () => null);
 const fetchPins = mock<() => Promise<Pin[]>>();
+const fetchCustomEntries = mock<() => Promise<string[]>>(async () => []);
 
 mock.module("../api", () => ({
   ...realApi,
@@ -64,7 +72,7 @@ mock.module("../api", () => ({
   createRole: mock(async () => {}),
   updateRole: mock(async () => {}),
   fetchVolunteers,
-  fetchCustomEntries: mock(async () => []),
+  fetchCustomEntries,
   syncVolunteers: mock(async () => {}),
   fetchDraftRotaAllocation,
   solveDraftRotaAllocation: mock(async () => {}),
@@ -619,6 +627,41 @@ describe("RotaViewer access levels", () => {
     ).toBeInTheDocument();
     expect(
       within(row).getByRole("button", { name: /^Change when .* runs$/ }),
+    ).toBeInTheDocument();
+  });
+
+  // A name used once is one worth offering at once, not after a reload of the
+  // page (issue #353).
+  test("a name just pinned is suggested the next time someone is pinned", async () => {
+    fetchCustomEntries.mockClear();
+    fetchCustomEntries.mockResolvedValue([]);
+    await renderEditing("organiser", withUnallocated());
+
+    const pinSomeoneElse = async (name: string) => {
+      fireEvent.click(
+        within(rowFor("25 Jan")).getByRole("button", {
+          name: /^Pin someone to/,
+        }),
+      );
+      fireEvent.click(
+        await screen.findByRole("radio", { name: "Someone else" }),
+      );
+      const who = screen.getByLabelText("Who");
+      fireEvent.focus(who);
+      fireEvent.change(who, { target: { value: name } });
+    };
+
+    await pinSomeoneElse("Ilford Food Bank");
+    // The server has it from here on.
+    fetchCustomEntries.mockResolvedValue(["Ilford Food Bank"]);
+    fireEvent.click(screen.getByRole("button", { name: "Pin" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await pinSomeoneElse("");
+    expect(
+      await screen.findByRole("option", { name: "Ilford Food Bank" }),
     ).toBeInTheDocument();
   });
 
