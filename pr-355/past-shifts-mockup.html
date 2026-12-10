@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Mockup — earlier shifts on the rota</title>
+<style>
+:root{
+  --text:#56625d;--text-h:#0f1a16;--page:#eef3f0;--bg:#fff;--border:#dce5e0;
+  --accent:#2f6f5e;--accent-bg:rgba(47,111,94,.1);--band:#1f4f42;--band-text:#fff;
+  --card-shadow:0 1px 2px rgba(15,42,35,.06),0 4px 14px rgba(15,42,35,.06);
+  --role-violet:#a233f5;--role-teal:#0a8168;--role-amber:#8a6100;--warning:#a04b00;
+  --sans:system-ui,"Segoe UI",Roboto,sans-serif;
+  font:16px/1.5 var(--sans);color:var(--text);background:#e3e9e6;
+}
+body{margin:0;padding:24px}
+h1.page{font-size:20px;color:var(--text-h);margin:0 0 4px}
+p.lede{margin:0 0 20px;max-width:70ch}
+.frames{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.frame{width:380px}
+.frame h2{font-size:14px;color:var(--text-h);margin:0 0 4px}
+.frame .cap{font-size:13px;margin:0 0 10px;min-height:3.2em}
+.phone{background:var(--page);border:1px solid #c8d3cd;border-radius:22px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.band{background:var(--band);color:var(--band-text);padding:10px 16px;font-weight:700;font-size:15px}
+.viewer{padding:14px}
+.search{border:1px solid var(--border);border-radius:10px;background:var(--bg);padding:9px 12px;color:var(--text);margin-bottom:12px;font-size:15px}
+.search.filled{color:var(--text-h);border:2px solid var(--accent)}
+.strip{background:var(--accent);color:var(--bg);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.strip b{font-weight:700}
+.strip .line+.line{margin-top:2px}
+.strip .past{opacity:.85}
+
+/* the fold */
+.fold-bar{display:flex;align-items:baseline;justify-content:space-between;margin:-4px 2px 4px}
+.fold,.hide{background:none;border:none;padding:4px 0;font:inherit;font-size:13px;cursor:pointer}
+.fold{color:var(--accent);font-weight:600}
+.fold:hover,.hide:hover{text-decoration:underline}
+.fold .chev{font-size:9px;margin-right:4px;vertical-align:1px}
+.hide{color:var(--text)}
+.chip.former{color:var(--text);border-style:dashed;font-weight:500;font-style:italic}
+
+.list{background:var(--bg);border:1px solid var(--border);border-radius:14px;box-shadow:var(--card-shadow);overflow:hidden}
+.month{margin:0;padding:6px 14px;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--band-text);background:var(--band)}
+.month.past{background:#5d7a70}
+.rota-edge{padding:5px 14px;font-size:12px;font-weight:600;color:var(--text);background:#f4f7f5;border-bottom:1px solid var(--border);display:flex;justify-content:space-between}
+.row{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 14px;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:none}
+.when{width:86px;flex-shrink:0}
+.date{color:var(--text-h);font-weight:600;font-size:14px}
+.time{font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.chip{font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:999px;border:1.5px solid currentColor;background:var(--bg)}
+.chip.violet{color:var(--role-violet)}.chip.teal{color:var(--role-teal)}.chip.amber{color:var(--role-amber)}
+.chip.me{background:currentColor}.chip.me span{color:#fff}
+.row.done{background:#fafbfa}
+.row.done .date{color:var(--text);font-weight:500}
+.row.done .chip{border-width:1px}
+.row.today{box-shadow:inset 3px 0 0 var(--accent)}
+.today-tag{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.late{flex-basis:100%;padding-left:98px;font-size:12px;color:var(--warning)}
+.edit-btn{font-size:12px;color:var(--accent);margin-left:auto;font-weight:600}
+.now-line{display:flex;align-items:center;gap:8px;padding:4px 14px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);background:var(--accent-bg);border-bottom:1px solid var(--border)}
+.more{padding:8px 14px;font-size:12px;color:var(--text);text-align:center;font-style:italic}
+.notes{margin-top:28px;max-width:80ch;font-size:14px}
+.notes h3{font-size:15px;color:var(--text-h);margin:0 0 6px}
+.notes li{margin-bottom:4px}
+.live{margin-top:30px}
+.live h2{font-size:15px;color:var(--text-h);margin:0 0 6px}
+</style>
+</head>
+<body>
+<h1 class="page">Earlier shifts on the rota: mockup</h1>
+<p class="lede">Today is <b>Thu 10 Dec</b>. The current rota runs <b>Sun 1 Nov – Sun 27 Dec</b>; the one before ran <b>Thu 3 Sep – Thu 29 Oct</b>. Shifts are Sundays 19:30 and Thursdays 19:00. Frames 1–3 are one page, before and after each tap. The live version under them works.</p>
+
+<div class="frames" id="frames"></div>
+
+<div class="live">
+  <h2>Live: tap the fold</h2>
+  <div class="frame"><div class="phone" id="live"></div></div>
+</div>
+
+<div class="notes">
+  <h3>What the frames show</h3>
+  <ul>
+    <li><b>"Show earlier shifts" is one line of link, the same in every state.</b> The first tap goes back to the start of the current rota, however far into it we are. After that, each tap adds one whole rota. If today's shift is the rota's first, the first tap adds the previous rota.</li>
+    <li>Past rows are a quieter version of the same <code>ShiftList</code> row. The month headers are the only landmarks, with no label marking where a rota starts.</li>
+    <li>Someone no longer on the roster shows as "Former volunteer", never their id.</li>
+    <li>Today's shift stays in the main list (the fetch goes <code>from=today</code>), marked with an accent edge. "Hide" folds everything back in one go.</li>
+    <li>Frame 4: with a name picked, the strip says <b>Recent</b> (the shifts in what's loaded, which is the current rota by default) as well as <b>Upcoming</b>. An edit made after a shift ended says so on its row, worked out from <code>cover.set_time &gt; shift.end_at</code>.</li>
+  </ul>
+</div>
+
+<script>
+const R = {TL:"violet", SV:"teal", FC:"amber"};
+// [date label, time, month, assignees [[name, role]]]
+const prev = [
+  ["Thu 3 Sep","19:00","September",[["Dev","TL"],["Sam","SV"],["Ola","SV"]]],
+  ["Sun 6 Sep","19:30","September",[["Ruth","TL"],["Priya","SV"],["Former volunteer","X"],["Kwame","FC"]]],
+  ["…","","September",null],
+  ["Thu 29 Oct","19:00","October",[["Ruth","TL"],["Ola","SV"],["Priya","SV"]]],
+];
+const cur = [
+  ["Sun 1 Nov","19:30","November",[["Dev","TL"],["Priya","SV"],["Sam","SV"],["Kwame","FC"]]],
+  ["Thu 5 Nov","19:00","November",[["Ruth","TL"],["Tom","SV"],["Ola","SV"]]],
+  ["…","","November",null],
+  ["Sun 22 Nov","19:30","November",[["Dev","TL"],["Priya","SV"],["Ola","SV"],["Kwame","FC"]]],
+  ["Thu 26 Nov","19:00","November",[["Ruth","TL"],["Sam","SV"],["Tom","SV"]]],
+  ["Sun 29 Nov","19:30","November",[["Ruth","TL"],["Priya","SV"],["Ola","SV"]]],
+  ["Thu 3 Dec","19:00","December",[["Dev","TL"],["Tom","SV"],["Sam","SV"]]],
+  ["Sun 6 Dec","19:30","December",[["Dev","TL"],["Priya","SV"],["Ali","SV"],["Kwame","FC"]], "late"],
+];
+const future = [
+  ["Thu 10 Dec","19:00","December",[["Ruth","TL"],["Ola","SV"],["Sam","SV"]], "today"],
+  ["Sun 13 Dec","19:30","December",[["Dev","TL"],["Priya","SV"],["Tom","SV"],["Kwame","FC"]]],
+  ["Thu 17 Dec","19:00","December",[["Ruth","TL"],["Sam","SV"],["Ola","SV"]]],
+  ["Sun 20 Dec","19:30","December",[["Dev","TL"],["Priya","SV"],["Tom","SV"]]],
+  ["…","","December",null],
+];
+
+function rows(list, {done=false, me=null, edit=false}={}, lastMonth={m:null}){
+  let h="";
+  for(const [d,t,m,a,flag] of list){
+    if(m!==lastMonth.m){h+=`<p class="month${done?" past":""}">${m}</p>`;lastMonth.m=m;}
+    if(!a){h+=`<div class="more">${done?"earlier shifts":"more shifts"} …</div>`;continue;}
+    const cls=["row"];if(done)cls.push("done");if(flag==="today")cls.push("today");
+    const chips=a.map(([n,r])=>r==="X"?`<span class="chip former">${n}</span>`:n===me?`<span class="chip ${R[r]} me"><span>${n}</span></span>`:`<span class="chip ${R[r]}">${n}</span>`).join("");
+    h+=`<div class="${cls.join(" ")}"><div class="when"><div class="date">${d}</div><div class="time">${t}${flag==="today"?' · <span class="today-tag">Today</span>':""}</div></div><div class="chips">${chips}</div>${edit&&done?'<span class="edit-btn">Edit</span>':""}`;
+    if(flag==="late"&&edit) h+=`<div class="late">Ali added and Tom removed on Tue 8 Dec, after the shift</div>`;
+    h+=`</div>`;
+  }
+  return h;
+}
+
+function page(state,{me=null,edit=false,live=false}={}){
+  const fold=`<div class="fold-bar"><button class="fold" data-go="${state+1}"><span class="chev">▲</span>Show earlier shifts</button>${state>0?'<button class="hide" data-go="0">Hide</button>':""}</div>`;
+  const lm={m:null};
+  let body="";
+  if(state>=2) body+=rows(prev,{done:true,me,edit},lm);
+  if(state>=1) body+=rows(cur,{done:true,me,edit},lm);
+  body+=rows(future,{me,edit},lm);
+  const search=me?`<div class="search filled">${me}</div>`:`<div class="search">Find your name…</div>`;
+  const strip=me?`<div class="strip"><div class="line past"><b>Recent:</b> 1 Nov, 22 Nov, 29 Nov, 6 Dec</div><div class="line"><b>Upcoming:</b> 13 Dec, 20 Dec</div></div>`:"";
+  return `<div class="band">Ilford Drop-in · Rota${edit?" · editing":""}</div><div class="viewer">${search}${strip}${fold}<div class="list">${body}</div></div>`;
+}
+
+const frames=[
+  ["1 · On arrival","As now: today onwards, with one line of link above the list.",page(0)],
+  ["2 · After one tap","Back to the start of the current rota (1 Nov).",page(1)],
+  ["3 · After two taps","The whole previous rota is added on top. Its Sun 6 Sep shift names someone who has since left the roster.",page(2)],
+  ["4 · Name picked, in edit mode","Recent next to Upcoming, so a volunteer can see three Sundays running. Past rows are editable; a late change says it was late.",page(1,{me:"Priya",edit:true})],
+];
+document.getElementById("frames").innerHTML=frames.map(([t,c,h])=>`<div class="frame"><h2>${t}</h2><p class="cap">${c}</p><div class="phone">${h}</div></div>`).join("");
+
+const live=document.getElementById("live");
+function render(s){live.innerHTML=page(Math.min(s,2));}
+live.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)render(+b.dataset.go);});
+render(0);
+</script>
+</body>
+</html>
