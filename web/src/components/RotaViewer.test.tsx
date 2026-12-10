@@ -1,12 +1,5 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type {
   ConfiguredRole,
   Pin,
@@ -654,10 +647,13 @@ describe("RotaViewer access levels", () => {
     await pinSomeoneElse("Ilford Food Bank");
     // The server has it from here on.
     fetchCustomEntries.mockResolvedValue(["Ilford Food Bank"]);
-    fireEvent.click(screen.getByRole("button", { name: "Pin" }));
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
+    // The save settles outside a press, so it is flushed as renderEditing
+    // flushes the first load; waiting on it instead runs out the clock.
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pin" }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await pinSomeoneElse("");
     expect(
