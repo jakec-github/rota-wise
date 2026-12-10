@@ -677,6 +677,18 @@ export async function fetchVolunteers(): Promise<Roster> {
   };
 }
 
+// fetchCustomEntries returns the custom entries used recently — on Shifts in
+// the last three months or later, and on Overrides — A–Z. The volunteer picker
+// offers them under Someone else. Behind a session, like the roster.
+export async function fetchCustomEntries(): Promise<string[]> {
+  const res = await fetch(`${BASE_PATH}/api/custom-entries`);
+  if (!res.ok) {
+    throw new Error(`Failed to load recent names (${res.status})`);
+  }
+  const data = (await res.json()) as { customEntries?: string[] };
+  return data.customEntries ?? [];
+}
+
 // fetchRotaPlan reads the rota defining one of this many shifts now would
 // make, none before notBefore. Organiser-only, like everything else about
 // defining one. A plan defining would refuse still resolves, with the refusal

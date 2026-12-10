@@ -67,6 +67,12 @@ type mockStore struct {
 	roles    []db.Role
 	rolesErr error
 
+	// customEntries is what the recent custom entries read answers;
+	// customEntriesSince records the cut-off it was asked for.
+	customEntries      []string
+	customEntriesErr   error
+	customEntriesSince time.Time
+
 	// rotaDefaults overrides apiTestRotaDefaults for a test that cares what an
 	// Organiser has set — chiefly one about settings nobody has filled in, which is
 	// where every deployment starts. rotaDefaultsErr makes the read fail.
@@ -1531,4 +1537,9 @@ func TestUnprefixedRoutesStayPutBehindTheFrontend(t *testing.T) {
 
 	rec = doRequest(t, handler, http.MethodGet, "/api/me", "")
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+}
+
+func (m *mockStore) GetCustomEntriesSince(_ context.Context, since time.Time) ([]string, error) {
+	m.customEntriesSince = since
+	return m.customEntries, m.customEntriesErr
 }

@@ -461,11 +461,6 @@ export type AllocateOutcome =
 // keyed by the text itself — which is also how the API removes one.
 export type PersonRef = { volunteerId: string } | { custom: string };
 
-// The roster option standing for "not one of these people", in any picker that
-// offers a PersonRef. Custom entries cover a visiting group or anyone else who
-// is not a synced volunteer; they have no id, so their name travels as typed.
-export const CUSTOM_CHOICE = "custom";
-
 // RotaChange is one change to a published rota, mirroring what POST /alterations
 // accepts. Every operation the rota page offers is one of these:
 //

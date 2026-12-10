@@ -34,6 +34,7 @@ type Store interface {
 	services.UpdateShiftStore
 	services.VolunteerHistoryStore
 	services.OverrideWriteStore
+	services.CustomEntryStore
 }
 
 // MailerFunc builds a mail client from an Organiser's freshly-granted Gmail access
@@ -270,6 +271,10 @@ func (h *Handler) Routes() http.Handler {
 	api.Handle("POST /pins", h.requireLevel(LevelRotaEditor, http.HandlerFunc(h.handleCreatePin)))
 	api.Handle("DELETE /pins/{id}", h.requireLevel(LevelRotaEditor, http.HandlerFunc(h.handleDeletePin)))
 	api.Handle("GET /volunteers", h.requireLevel(LevelRotaEditor, http.HandlerFunc(h.handleListVolunteers)))
+	// The custom entries used recently, which the volunteer picker suggests
+	// beside the roster. Gated as the roster is: whoever may pick from one may
+	// pick from the other, and both name who works the rota.
+	api.Handle("GET /custom-entries", h.requireLevel(LevelRotaEditor, http.HandlerFunc(h.handleListCustomEntries)))
 	// Organiser-only: it ranks people by how little they offer and how little
 	// they turn up for.
 	api.Handle("GET /volunteer-history", h.requireLevel(LevelOrganiser, http.HandlerFunc(h.handleVolunteerHistory)))

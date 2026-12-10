@@ -26,6 +26,7 @@ var gatedRoutes = []gatedRoute{
 	{http.MethodDelete, "/api/pins/p1", LevelRotaEditor},
 	{http.MethodGet, "/api/rotations/in-flight", LevelRotaEditor},
 	{http.MethodGet, "/api/volunteers", LevelRotaEditor},
+	{http.MethodGet, "/api/custom-entries", LevelRotaEditor},
 
 	// An Organiser's. Times and Closed are shift edits, but not a Rota
 	// Editor's: Closed is an allocator input, and the times go with it.

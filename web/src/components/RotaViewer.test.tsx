@@ -64,6 +64,7 @@ mock.module("../api", () => ({
   createRole: mock(async () => {}),
   updateRole: mock(async () => {}),
   fetchVolunteers,
+  fetchCustomEntries: mock(async () => []),
   syncVolunteers: mock(async () => {}),
   fetchDraftRotaAllocation,
   solveDraftRotaAllocation: mock(async () => {}),
@@ -520,9 +521,10 @@ describe("RotaViewer role pickers", () => {
     fireEvent.click(
       within(rowFor("4 Jan")).getByRole("button", { name: /^Add someone to/ }),
     );
-    fireEvent.change(await screen.findByLabelText("Who"), {
-      target: { value: "carol" },
-    });
+    const who = await screen.findByLabelText("Who");
+    fireEvent.focus(who);
+    fireEvent.change(who, { target: { value: "Carol" } });
+    fireEvent.click(screen.getByRole("option", { name: /^Carol/ }));
 
     expect(roleChips()).toEqual([DUTY_LEAD, HOT_FOOD, GREETER]);
     // Carol only greets on the roster, so the default follows her — but Duty

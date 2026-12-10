@@ -26,11 +26,13 @@ const ROSTER = [
 function Harness({
   volunteers = ROSTER,
   volunteersError = null,
+  customEntries = null,
   allowCustom,
   onChange = () => {},
 }: {
   volunteers?: Volunteer[] | null;
   volunteersError?: string | null;
+  customEntries?: string[] | null;
   allowCustom?: boolean;
   onChange?: (person: PersonRef | null) => void;
 }) {
@@ -40,6 +42,7 @@ function Harness({
       label="Who"
       volunteers={volunteers}
       volunteersError={volunteersError}
+      customEntries={customEntries}
       allowCustom={allowCustom}
       value={value}
       onChange={(person) => {
@@ -59,6 +62,10 @@ function type(text: string) {
   fireEvent.change(field(), { target: { value: text } });
 }
 
+function switchTo(mode: "Volunteer" | "Someone else") {
+  fireEvent.click(screen.getByRole("radio", { name: mode }));
+}
+
 function options() {
   return screen.queryAllByRole("option").map((o) => o.textContent);
 }
@@ -74,32 +81,100 @@ describe("VolunteerPicker", () => {
     ]);
   });
 
-  test("typing filters by any part of the name, and offers what was typed", () => {
+  test("typing filters the roster by any part of the name", () => {
     render(<Harness />);
     type("am");
     expect(options()).toEqual([
       "Amara Okafor",
       "Sam Ahmed",
       "Liam Kelly · not active",
-      "Use “am” — not on the roster",
     ]);
   });
 
-  test("a name the roster lacks is offered as somebody not on it", () => {
+  // The way to somebody off the roster is never hidden: a search that finds
+  // nobody points at it, carrying what was typed across.
+  test("a name the roster lacks crosses over to someone else", () => {
     const onChange = mock<(person: PersonRef | null) => void>();
     render(<Harness onChange={onChange} />);
     type("Redbridge youth group");
-    expect(screen.getByText("Nobody on the roster matches.")).toBeTruthy();
+    expect(
+      screen.getByText("Nobody on the roster matches “Redbridge youth group”."),
+    ).toBeTruthy();
 
     fireEvent.click(
-      screen.getByRole("option", {
-        name: "Use “Redbridge youth group” — not on the roster",
+      screen.getByRole("button", {
+        name: "Use “Redbridge youth group” as someone else →",
       }),
     );
     expect(onChange).toHaveBeenLastCalledWith({
       custom: "Redbridge youth group",
     });
+    expect(screen.getByRole("radio", { name: "Someone else" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     expect(field().value).toBe("Redbridge youth group");
+  });
+
+  test("someone else takes what is typed, and says it is a new name", () => {
+    const onChange = mock<(person: PersonRef | null) => void>();
+    render(<Harness onChange={onChange} />);
+    switchTo("Someone else");
+    type("  St Mary's Church ");
+    expect(onChange).toHaveBeenLastCalledWith({ custom: "St Mary's Church" });
+    expect(
+      screen.getByText("＋ “St Mary's Church” will be added as a new name."),
+    ).toBeTruthy();
+
+    fireEvent.change(field(), { target: { value: "  " } });
+    expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  test("names used recently are suggested A–Z, filtered by what is typed", () => {
+    const onChange = mock<(person: PersonRef | null) => void>();
+    render(
+      <Harness
+        onChange={onChange}
+        customEntries={["Ilford Rotary", "Redbridge youth group", "St Mary's"]}
+      />,
+    );
+    switchTo("Someone else");
+    fireEvent.focus(field());
+    expect(screen.getByText("Used recently")).toBeTruthy();
+    expect(options()).toEqual([
+      "Ilford Rotary",
+      "Redbridge youth group",
+      "St Mary's",
+    ]);
+
+    type("red");
+    expect(options()).toEqual(["Redbridge youth group"]);
+    // The test DOM spaces the highlighted part off from the rest of the name.
+    fireEvent.click(screen.getByRole("option", { name: /^Red\s?bridge/ }));
+    expect(onChange).toHaveBeenLastCalledWith({
+      custom: "Redbridge youth group",
+    });
+    expect(screen.getByText("✓ Used recently.")).toBeTruthy();
+  });
+
+  // Typing a volunteer's name as free text would lose who they are; the
+  // picker says so but does not refuse it.
+  test("someone else naming a volunteer is offered the volunteer instead", () => {
+    const onChange = mock<(person: PersonRef | null) => void>();
+    render(<Harness onChange={onChange} />);
+    switchTo("Someone else");
+    type("sam ahmed");
+    expect(screen.getByText(/Sam Ahmed is on the roster/)).toBeTruthy();
+    expect(onChange).toHaveBeenLastCalledWith({ custom: "sam ahmed" });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Use the volunteer instead" }),
+    );
+    expect(onChange).toHaveBeenLastCalledWith({ volunteerId: "sam" });
+    expect(screen.getByRole("radio", { name: "Volunteer" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   test("arrow keys move through the list, Enter picks, Escape closes", () => {
@@ -129,16 +204,30 @@ describe("VolunteerPicker", () => {
   });
 
   test("a roster that failed still takes a typed name", () => {
-    render(<Harness volunteers={null} volunteersError="offline" />);
+    const onChange = mock<(person: PersonRef | null) => void>();
+    render(
+      <Harness
+        volunteers={null}
+        volunteersError="offline"
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole("radio", { name: "Volunteer" })).toBeDisabled();
     type("Ada");
-    expect(options()).toEqual(["Use “Ada” — not on the roster"]);
+    expect(onChange).toHaveBeenLastCalledWith({ custom: "Ada" });
   });
 
-  test("with custom entry off, only the roster is offered", () => {
+  test("with custom entry off, there is no switch and only the roster", () => {
     render(<Harness allowCustom={false} />);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
     type("Redbridge");
     expect(options()).toEqual([]);
-    expect(screen.getByText("Nobody on the roster matches.")).toBeTruthy();
+    expect(
+      screen.getByText("Nobody on the roster matches “Redbridge”."),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /as someone else/ }),
+    ).toBeNull();
   });
 
   test("with custom entry off, it waits for the roster", () => {
